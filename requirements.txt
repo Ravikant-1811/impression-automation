@@ -1,0 +1,2 @@
+selenium==4.47.0
+psycopg[binary]==3.2.3

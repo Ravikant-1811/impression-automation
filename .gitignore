@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+data/*.csv
+_old/
+# macOS sidecar files, which this FAT volume generates constantly
+._*
+.DS_Store

@@ -1,0 +1,27 @@
+services:
+  chrome:
+    image: selenium/standalone-chrome:latest
+    container_name: selenium-chrome
+    shm_size: 2gb
+    ports:
+      - "4444:4444"   # WebDriver endpoint
+      - "7900:7900"   # noVNC — watch the browser (password: secret)
+    environment:
+      - SE_NODE_MAX_SESSIONS=2
+      - SE_SCREEN_WIDTH=1920
+      - SE_SCREEN_HEIGHT=1080
+
+  db:
+    image: postgres:16-alpine
+    container_name: serp-postgres
+    environment:
+      POSTGRES_USER: serp
+      POSTGRES_PASSWORD: serp
+      POSTGRES_DB: serp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
