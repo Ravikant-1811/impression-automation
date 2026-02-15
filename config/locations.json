@@ -1,0 +1,6 @@
+{
+  "in": {"name": "India",         "gl": "in", "hl": "en", "ddg": "in-en"},
+  "us": {"name": "United States", "gl": "us", "hl": "en", "ddg": "us-en"},
+  "uk": {"name": "United Kingdom","gl": "gb", "hl": "en", "ddg": "uk-en"},
+  "ae": {"name": "UAE",           "gl": "ae", "hl": "en", "ddg": "xa-en"}
+}
