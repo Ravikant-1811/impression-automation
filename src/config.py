@@ -35,6 +35,11 @@ CHROME_PROFILE = os.environ.get(
     "CHROME_PROFILE", str(Path.home() / "chrome-selenium-profile"))
 CHROME_PROXY = os.environ.get("CHROME_PROXY", "")   # http://user:pass@host:port
 
+# gl= in the search URL. Off by default: it does not change where Google
+# ranks from, and it triggers the CAPTCHA on a profile's first request.
+# USE_GL=1 sends it anyway.
+USE_GL = os.environ.get("USE_GL", "").lower() in ("1", "true", "yes")
+
 
 def _find_chrome():
     """Locate Chrome on macOS, Windows or Linux."""

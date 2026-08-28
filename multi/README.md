@@ -86,6 +86,17 @@ limiting. It was not. The fix is `GoogleSelenium(driver, by_url=True)`, which
 navigates straight to the results URL. Searches also dropped from ~26s to ~6s
 without the human-paced typing.
 
+**`gl=` triggers the CAPTCHA — this was the other real bug.** Sending
+`gl=us` blocked a *never-used* profile on its first request, while the identical
+query without it returned 9 results; reproduced three times on fresh profiles.
+It also does not do what it looks like: `gl` never moved Google's ranking
+location (the geolocation override does that), so it was pure cost. It is off
+by default now. `USE_GL=1` sends it anyway:
+
+    USE_GL=1 python3 multi/run_all.py --count 4
+
+Many of the blocks previously blamed on volume were this.
+
 **The volume ceiling is roughly 40 searches.** 4 browsers x 10 keywords from
 one IP was enough to earn a CAPTCHA on all four at once. Parallelism does not
 raise the ceiling, it just reaches it sooner. Spread runs out, or use per-browser

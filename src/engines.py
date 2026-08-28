@@ -235,10 +235,11 @@ class GoogleSelenium:
 
     name = "google"
 
-    def __init__(self, driver, by_url=False):
+    def __init__(self, driver, by_url=False, use_gl=None):
         self.driver = driver
         self.wait = WebDriverWait(driver, 20)
         self.by_url = by_url
+        self.use_gl = config.USE_GL if use_gl is None else use_gl
 
     def _submit_by_url(self, keyword, loc):
         """Go straight to the results URL.
@@ -248,8 +249,13 @@ class GoogleSelenium:
         one window can be foreground, so parallel browsers must use this path.
         """
         from urllib.parse import urlencode
-        q = urlencode({"q": keyword, "gl": loc.get("gl", "us"),
-                       "hl": loc.get("hl", "en"), "pws": "0"})
+        # gl= is off by default: it does not move Google's ranking location
+        # (the geolocation override does that) and it triggers the "unusual
+        # traffic" CAPTCHA on a profile's first request. USE_GL=1 sends it.
+        params = {"q": keyword, "hl": loc.get("hl", "en"), "pws": "0"}
+        if self.use_gl:
+            params["gl"] = loc.get("gl", "us")
+        q = urlencode(params)
         self.driver.get(f"https://www.google.com/search?{q}")
 
     def search(self, keyword, loc):
@@ -257,7 +263,10 @@ class GoogleSelenium:
             self._submit_by_url(keyword, loc)
             return self._collect()
 
-        self.driver.get(f"https://www.google.com/?gl={loc.get('gl','us')}&hl={loc.get('hl','en')}")
+        home = f"https://www.google.com/?hl={loc.get('hl','en')}"
+        if self.use_gl:
+            home += f"&gl={loc.get('gl','us')}"
+        self.driver.get(home)
         pause(PAGE_PAUSE)
 
         box = _search_box(self.wait)

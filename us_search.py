@@ -108,8 +108,9 @@ def main():
 
         if args.check:
             return
+        # gl= triggers the CAPTCHA and does not affect ranking location.
         driver.get(f"https://www.google.com/search?q={keyword.replace(' ', '+')}"
-                   f"&hl=en&gl=us&pws=0")
+                   f"&hl=en&pws=0")
         why = wait_ready(driver)
         if why:
             sys.exit(f"\n{why}")

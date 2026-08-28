@@ -127,6 +127,10 @@ is not a valid Google country code (it is `gb`), and the searches ran from an
 Indian IP. The results looked British only because the keywords said "london".
 Run `./run.sh check` first.
 
+**`gl=` gets you blocked.** Sending `gl=us` CAPTCHAs a brand-new profile on
+its first request, and it does not change where Google ranks from — `--city`
+does that. It is off by default; `USE_GL=1` re-enables it.
+
 **`data/results.csv` appends.** Every run adds rows. Filter on `timestamp`, or
 move the file aside before a clean run.
 
