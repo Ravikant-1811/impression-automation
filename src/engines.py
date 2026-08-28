@@ -99,6 +99,22 @@ def _start_chrome(address):
     return False
 
 
+def _bring_to_front(driver):
+    """Raise the window and make the tab the foreground one.
+
+    A tab opened over CDP is not foregrounded, so the page renders nowhere:
+    document.visibilityState stays "hidden" and outerWidth reads 0. The browser
+    is running, it just cannot be seen.
+    """
+    try:
+        driver.execute_cdp_cmd("Page.bringToFront", {})
+    except Exception:
+        pass                                   # not fatal; the search still runs
+    if sys.platform == "darwin":
+        subprocess.run(["open", "-a", config.CHROME_BIN.split(".app/")[0] + ".app"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
 def make_driver(headless=False):
     r"""A Grid node, an already-running Chrome, or one we launch ourselves.
 
@@ -122,6 +138,8 @@ def make_driver(headless=False):
         opts.debugger_address = config.CHROME_DEBUGGER
         driver = webdriver.Chrome(options=opts)
         driver.attached = True
+        if not headless:
+            _bring_to_front(driver)
         return driver
 
     print("WARNING: falling back to a Selenium-launched Chrome. It carries\n"
@@ -217,17 +235,34 @@ class GoogleSelenium:
 
     name = "google"
 
-    def __init__(self, driver):
+    def __init__(self, driver, by_url=False):
         self.driver = driver
         self.wait = WebDriverWait(driver, 20)
+        self.by_url = by_url
+
+    def _submit_by_url(self, keyword, loc):
+        """Go straight to the results URL.
+
+        Typing needs a foreground window: a background Chrome sits at
+        visibilityState "hidden" and Google's box ignores the keystrokes. Only
+        one window can be foreground, so parallel browsers must use this path.
+        """
+        from urllib.parse import urlencode
+        q = urlencode({"q": keyword, "gl": loc.get("gl", "us"),
+                       "hl": loc.get("hl", "en"), "pws": "0"})
+        self.driver.get(f"https://www.google.com/search?{q}")
 
     def search(self, keyword, loc):
+        if self.by_url:
+            self._submit_by_url(keyword, loc)
+            return self._collect()
+
         self.driver.get(f"https://www.google.com/?gl={loc.get('gl','us')}&hl={loc.get('hl','en')}")
         pause(PAGE_PAUSE)
 
         box = _search_box(self.wait)
         box.click()
-        pause(0.2, 0.6)
+        pause(0.4, 0.9)          # let Google finish swapping the box in
         human_type(box, keyword)
 
         # Check what the box really holds before searching. An empty box means the
@@ -235,10 +270,16 @@ class GoogleSelenium:
         # fresh one; interleaved text means a second WebDriver session is
         # attached, and Google answers that mangled query with plausible results.
         typed = box.get_attribute("value")
-        if typed != keyword:
+        for _ in range(3):
+            if typed == keyword:
+                break
+            # Google re-mounts the box during load and drops the keystrokes sent
+            # so far, which shows up as an empty box or a truncated query.
             box = _search_box(self.wait)
             box.click()
-            box.clear()
+            self.driver.execute_script(
+                "arguments[0].value = ''; arguments[0].focus()", box)
+            pause(0.3, 0.7)
             human_type(box, keyword)
             typed = box.get_attribute("value")
         if typed != keyword:
@@ -248,6 +289,9 @@ class GoogleSelenium:
         pause(THINK_PAUSE)
         box.send_keys(Keys.RETURN)
 
+        return self._collect()
+
+    def _collect(self):
         self.wait.until(lambda d: d.find_elements(By.CSS_SELECTOR, "#search")
                         or "/sorry/" in d.current_url
                         or "Error 403" in d.title)

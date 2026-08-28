@@ -21,6 +21,8 @@ def parse_args():
     p.add_argument("--city", default=config.GEO_CITY,
                    help="browser location, e.g. portage — gl= alone does not "
                         "move Google's ranking")
+    p.add_argument("--keywords", default=None, metavar="PATH",
+                   help="keyword CSV to run (default: keywords.csv)")
     p.add_argument("--headless", action="store_true",
                    help="hide the browser. Note: search engines withhold results\n                        from headless Chrome — use the Docker Grid instead")
     return p.parse_args()
@@ -29,7 +31,8 @@ def parse_args():
 def main():
     args = parse_args()
     locations = config.locations()
-    tasks = list(config.keywords())
+    tasks = list(config.keywords(args.keywords) if args.keywords
+                 else config.keywords())
     if not tasks:
         sys.exit("keywords.csv has no keywords")
 

@@ -106,6 +106,14 @@ Engines, via `ENGINE=... ./run.sh batch`:
 | `duckduckgo` | Attached Chrome | yes |
 | `google_cse` | Google JSON API | yes — needs `GOOGLE_API_KEY` |
 
+## Parallel browsers
+
+`multi/` runs one keyword through several Chromes at once and diffs what each
+one saw — see `multi/README.md`. Useful for measuring personalisation, not for
+collecting ranks faster.
+
+    python3 multi/multi_search.py "managed hosting services" --count 3 --stagger 8
+
 ## Things that will bite you
 
 **Rate limiting.** A dozen fast Google searches from one profile earns an
